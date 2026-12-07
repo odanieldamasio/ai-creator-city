@@ -1,0 +1,586 @@
+openapi: 3.1.0
+info:
+  title: AI Creator City API — City Core & Company Management
+  version: 0.1.0
+  description: |
+    HTTP contract for feature 001-city-core. Served by the API under `/api` and reached by the
+    browser on the same origin as the web app.
+
+    Conventions:
+    - Every endpoint except `POST /auth/login` and `GET /health` requires a valid session cookie.
+      Without one, the response is `401`.
+    - A company that does not exist and a company the account cannot access both return `404`
+      with the same body (FR-003).
+    - Every state-changing request must come from the app's own origin; otherwise `403`.
+    - Errors use `application/problem+json` (RFC 9457).
+    - Every change to a company sends the `version` it is based on. A stale version returns `409`
+      with `type: .../conflict` (FR-019).
+    - Responses carry `X-Request-Id` (the correlation id).
+    - There is no endpoint that creates accounts (FR-005).
+servers:
+  - url: /api
+security:
+  - session: []
+
+# Shared response set for lifecycle transitions (YAML anchor, reused by each transition path).
+x-transition-responses: &transitionResponses
+  '200':
+    description: Transition applied; audit entry written
+    content:
+      application/json:
+        schema: { $ref: '#/components/schemas/Company' }
+  '401': { $ref: '#/components/responses/Unauthorized' }
+  '404': { $ref: '#/components/responses/NotFound' }
+  '409':
+    description: Transition not allowed from the current status, or stale version
+    content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+paths:
+  /health:
+    get:
+      summary: Liveness and readiness
+      security: []
+      responses:
+        '200':
+          description: All dependencies ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: A dependency is not ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+
+  /auth/login:
+    post:
+      summary: Sign in as the owner
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 256 }
+      responses:
+        '200':
+          description: Signed in. Sets the session cookie.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionInfo' }
+        '401':
+          description: Invalid credentials (same response whether the email exists or not)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        '429':
+          description: |
+            Sign-in blocked for this email after 5 failures within 15 minutes (FR-040). Includes a
+            `Retry-After` header. Same response whether the email belongs to an account or not.
+          headers:
+            Retry-After: { schema: { type: integer, description: Seconds until sign-in is allowed again } }
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  /auth/logout:
+    post:
+      summary: Sign out and delete the session
+      responses:
+        '204': { description: Signed out. Clears the session cookie. }
+
+  /auth/session:
+    get:
+      summary: Current session
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionInfo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /city:
+    get:
+      summary: City view (buildings of active and paused companies) and overview counts
+      description: |
+        Returns only companies the account can access. Archived companies are counted but not
+        returned as buildings (FR-007, FR-031, FR-032).
+      responses:
+        '200':
+          description: City
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/City' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /companies:
+    get:
+      summary: List companies (non-visual administrative list, FR-012; archived view, FR-027)
+      parameters:
+        - name: status
+          in: query
+          description: Comma-separated statuses. Default `ACTIVE,PAUSED`.
+          schema: { type: string, example: 'ARCHIVED' }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: Page of companies, ordered by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CompanySummary' }
+                  nextCursor: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Create a company (FR-013, FR-017, FR-022)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyCreate' }
+      responses:
+        '201':
+          description: Created, with building and audit entry
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Company' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: Name already used by another company in the city (including archived)
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  /companies/{companyId}:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    get:
+      summary: Company details (FR-028). Archived companies are returned read-only.
+      responses:
+        '200':
+          description: Company
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Company' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: Edit company information (FR-018, FR-019). Rejected for archived companies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompanyUpdate' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Company' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /companies/{companyId}/pause:
+    parameters: [ { $ref: '#/components/parameters/CompanyId' } ]
+    post:
+      summary: ACTIVE → PAUSED
+      requestBody: { $ref: '#/components/requestBodies/Transition' }
+      responses: *transitionResponses
+  /companies/{companyId}/reactivate:
+    parameters: [ { $ref: '#/components/parameters/CompanyId' } ]
+    post:
+      summary: PAUSED → ACTIVE
+      requestBody: { $ref: '#/components/requestBodies/Transition' }
+      responses: *transitionResponses
+  /companies/{companyId}/archive:
+    parameters: [ { $ref: '#/components/parameters/CompanyId' } ]
+    post:
+      summary: 'ACTIVE or PAUSED → ARCHIVED. Requires `confirm` = true (FR-025).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, confirm]
+              additionalProperties: false
+              properties:
+                version: { type: integer, minimum: 1 }
+                confirm: { const: true }
+      responses: *transitionResponses
+  /companies/{companyId}/restore:
+    parameters: [ { $ref: '#/components/parameters/CompanyId' } ]
+    post:
+      summary: ARCHIVED → PAUSED (building returns to its plot)
+      requestBody: { $ref: '#/components/requestBodies/Transition' }
+      responses: *transitionResponses
+
+  /companies/{companyId}/logo:
+    parameters: [ { $ref: '#/components/parameters/CompanyId' } ]
+    get:
+      summary: Logo image (authorized)
+      responses:
+        '200':
+          description: Image
+          content:
+            image/png: {}
+            image/jpeg: {}
+            image/webp: {}
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      summary: Upload or replace the logo (PNG, JPEG, or WebP by content; ≤ 2 MB)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, version]
+              properties:
+                file: { type: string, format: binary }
+                version: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Company' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413':
+          description: File larger than 2 MB
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+        '415':
+          description: Unsupported image format
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    delete:
+      summary: Remove the logo
+      parameters:
+        - name: version
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Company' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /companies/{companyId}/audit-entries:
+    parameters: [ { $ref: '#/components/parameters/CompanyId' } ]
+    get:
+      summary: Audit history, newest first (FR-034)
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: Page of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/AuditEntry' }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: acc_session
+
+  parameters:
+    CompanyId:
+      name: companyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  requestBodies:
+    Transition:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [version]
+            additionalProperties: false
+            properties:
+              version: { type: integer, minimum: 1 }
+
+  responses:
+    Unauthorized:
+      description: No valid session
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    NotFound:
+      description: Company does not exist or is not accessible (indistinguishable)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Conflict:
+      description: Stale version, or the company is archived and read-only
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    ValidationError:
+      description: Invalid input, with field-level errors
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        requestId: { type: string }
+        errors:
+          type: array
+          description: Field-level validation errors
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string, description: 'Dot path, e.g. publicationObjectives.targetFrequency.count' }
+              message: { type: string }
+
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { enum: [ok, error] }
+        checks:
+          type: object
+          properties:
+            database: { enum: [up, down] }
+            objectStorage: { enum: [up, down] }
+
+    SessionInfo:
+      type: object
+      required: [account]
+      properties:
+        account:
+          type: object
+          required: [id, email, displayName]
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: string, format: email }
+            displayName: { type: string }
+
+    CompanyStatus:
+      enum: [ACTIVE, PAUSED, ARCHIVED]
+
+    PrimaryPlatform:
+      description: Label only. No platform connection or capability is implied.
+      enum: [YOUTUBE, INSTAGRAM, TIKTOK, FACEBOOK, X, OTHER]
+
+    BrandThemeId:
+      description: Predefined visual theme ids (the final list is defined with the pixel-art assets)
+      type: string
+      pattern: '^[a-z0-9-]{1,40}$'
+
+    BuildingVariantId:
+      description: Predefined building variant ids (the final list is defined with the pixel-art assets)
+      type: string
+      pattern: '^[a-z0-9-]{1,40}$'
+
+    PublicationObjectives:
+      type: object
+      additionalProperties: false
+      properties:
+        targetFrequency:
+          type: [object, 'null']
+          required: [count, period]
+          properties:
+            count: { type: integer, minimum: 1, maximum: 100 }
+            period: { enum: [DAY, WEEK, MONTH] }
+        notes: { type: [string, 'null'], maxLength: 500 }
+
+    CompanyFields:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80, description: 'Trimmed before validation' }
+        description: { type: [string, 'null'], maxLength: 1000 }
+        brand:
+          type: object
+          additionalProperties: false
+          properties:
+            displayName: { type: [string, 'null'], minLength: 1, maxLength: 80 }
+            themeId: { $ref: '#/components/schemas/BrandThemeId' }
+        contentNiche: { type: [string, 'null'], maxLength: 120 }
+        targetAudience: { type: [string, 'null'], maxLength: 500 }
+        locale: { type: string, description: 'BCP 47 tag', example: pt-BR }
+        primaryPlatform:
+          oneOf:
+            - { $ref: '#/components/schemas/PrimaryPlatform' }
+            - { type: 'null' }
+        contentFormats:
+          type: array
+          maxItems: 10
+          items: { type: string, minLength: 1, maxLength: 40 }
+        publicationObjectives: { $ref: '#/components/schemas/PublicationObjectives' }
+        buildingVariantId: { $ref: '#/components/schemas/BuildingVariantId' }
+
+    CompanyCreate:
+      allOf:
+        - $ref: '#/components/schemas/CompanyFields'
+        - type: object
+          required: [name]
+          properties:
+            initialStatus: { enum: [ACTIVE, PAUSED], default: ACTIVE }
+
+    CompanyUpdate:
+      description: Partial update. Only the fields sent are changed.
+      allOf:
+        - $ref: '#/components/schemas/CompanyFields'
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer, minimum: 1 }
+
+    Building:
+      type: object
+      required: [plotIndex, variantId]
+      properties:
+        plotIndex: { type: integer, minimum: 0 }
+        variantId: { $ref: '#/components/schemas/BuildingVariantId' }
+
+    CompanySummary:
+      type: object
+      required: [id, name, status, building, version, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        brandDisplayName: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/CompanyStatus' }
+        hasLogo: { type: boolean }
+        building: { $ref: '#/components/schemas/Building' }
+        version: { type: integer }
+        updatedAt: { type: string, format: date-time }
+
+    Company:
+      type: object
+      required: [id, name, status, locale, contentFormats, publicationObjectives, brand, building, hasLogo, version, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        brand:
+          type: object
+          required: [themeId]
+          properties:
+            displayName: { type: [string, 'null'] }
+            themeId: { $ref: '#/components/schemas/BrandThemeId' }
+        hasLogo: { type: boolean }
+        contentNiche: { type: [string, 'null'] }
+        targetAudience: { type: [string, 'null'] }
+        locale: { type: string }
+        primaryPlatform:
+          oneOf:
+            - { $ref: '#/components/schemas/PrimaryPlatform' }
+            - { type: 'null' }
+        contentFormats: { type: array, items: { type: string } }
+        publicationObjectives: { $ref: '#/components/schemas/PublicationObjectives' }
+        status: { $ref: '#/components/schemas/CompanyStatus' }
+        building: { $ref: '#/components/schemas/Building' }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        archivedAt: { type: [string, 'null'], format: date-time }
+
+    City:
+      type: object
+      required: [layout, buildings, overview]
+      properties:
+        layout:
+          type: object
+          required: [version, columns]
+          properties:
+            version: { type: integer }
+            columns: { type: integer }
+        buildings:
+          type: array
+          description: One entry per ACTIVE or PAUSED company
+          items:
+            type: object
+            required: [companyId, name, status, plotIndex, variantId]
+            properties:
+              companyId: { type: string, format: uuid }
+              name: { type: string }
+              status: { enum: [ACTIVE, PAUSED] }
+              plotIndex: { type: integer }
+              variantId: { $ref: '#/components/schemas/BuildingVariantId' }
+        overview:
+          type: object
+          required: [companies, production]
+          properties:
+            companies:
+              type: object
+              required: [active, paused, archived]
+              properties:
+                active: { type: integer, minimum: 0 }
+                paused: { type: integer, minimum: 0 }
+                archived: { type: integer, minimum: 0 }
+            production:
+              description: Production metrics do not exist in this feature (FR-032)
+              type: object
+              required: [status]
+              properties:
+                status: { const: unavailable }
+
+    AuditEntry:
+      type: object
+      required: [id, action, actor, changes, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        action:
+          enum: [COMPANY_CREATED, COMPANY_UPDATED, COMPANY_PAUSED, COMPANY_REACTIVATED, COMPANY_ARCHIVED, COMPANY_RESTORED, COMPANY_LOGO_CHANGED, COMPANY_LOGO_REMOVED]
+        actor:
+          type: object
+          required: [id, displayName]
+          properties:
+            id: { type: string, format: uuid }
+            displayName: { type: string }
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              before: {}
+              after: {}
+        createdAt: { type: string, format: date-time }
