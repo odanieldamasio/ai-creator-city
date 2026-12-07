@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { messages } from '@/i18n/messages';
 import { Providers } from './providers';
+import './globals.css';
 
 export const metadata: Metadata = {
   title: messages.app.name,

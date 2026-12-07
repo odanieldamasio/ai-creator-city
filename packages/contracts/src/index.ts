@@ -5,4 +5,6 @@
  * web forms, so client and server validation always agree (FR-014).
  */
 export { z } from 'zod';
+export * from './auth.js';
+export * from './city.js';
 export * from './common.js';

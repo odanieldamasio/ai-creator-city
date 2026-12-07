@@ -7,6 +7,8 @@ export interface ProblemInit {
   readonly title: string;
   readonly detail?: string;
   readonly errors?: readonly FieldError[];
+  /** Extra response headers, for example `Retry-After`. */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -34,6 +36,16 @@ export class ProblemException extends HttpException {
       type: PROBLEM_TYPES.unauthorized,
       title: 'Unauthorized',
       ...(detail === undefined ? {} : { detail }),
+    });
+  }
+
+  static tooManyRequests(retryAfterSeconds: number, detail?: string): ProblemException {
+    return new ProblemException({
+      status: HttpStatus.TOO_MANY_REQUESTS,
+      type: PROBLEM_TYPES.tooManyRequests,
+      title: 'Too many requests',
+      ...(detail === undefined ? {} : { detail }),
+      headers: { 'Retry-After': String(retryAfterSeconds) },
     });
   }
 

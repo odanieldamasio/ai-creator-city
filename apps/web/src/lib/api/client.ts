@@ -1,4 +1,5 @@
 import { PROBLEM_TYPES, problemSchema, type z } from '@ai-creator-city/contracts';
+import { ROUTES } from '../routes';
 import { ApiError, NETWORK_ERROR_TYPE } from './errors';
 import { rememberUnsavedChange } from './unsaved-change-notice';
 
@@ -6,9 +7,6 @@ import { rememberUnsavedChange } from './unsaved-change-notice';
  * Typed client for the API (research R3, R7). The browser calls the API on its own origin under
  * `/api`, which Next.js forwards to the NestJS service, so the session cookie stays first-party.
  */
-
-/** Route of the sign-in page. */
-export const SIGN_IN_PATH = '/sign-in';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -66,7 +64,7 @@ export function createApiClient(deps: ApiClientDeps) {
     }
 
     if (!response.ok) {
-      const error = new ApiError(await readProblem(response));
+      const error = new ApiError(await readProblem(response), retryAfterOf(response));
       if (response.status === 401 && options.redirectOnUnauthorized !== false) {
         // A change interrupted by the end of the session was not applied (spec Edge Cases).
         if (!SAFE_METHODS.has(method)) deps.rememberUnsavedChange();
@@ -98,10 +96,15 @@ async function readProblem(response: Response) {
   };
 }
 
+function retryAfterOf(response: Response): number | undefined {
+  const seconds = Number(response.headers.get('Retry-After'));
+  return Number.isInteger(seconds) && seconds > 0 ? seconds : undefined;
+}
+
 /** Sends the browser to sign-in, returning to `returnTo` afterwards (unless already there). */
 function redirectToSignIn(returnTo: string): void {
-  if (window.location.pathname === SIGN_IN_PATH) return;
-  const target = new URL(SIGN_IN_PATH, window.location.origin);
+  if (window.location.pathname === ROUTES.signIn) return;
+  const target = new URL(ROUTES.signIn, window.location.origin);
   target.searchParams.set('next', returnTo);
   window.location.assign(target.toString());
 }

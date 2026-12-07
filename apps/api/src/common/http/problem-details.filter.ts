@@ -49,6 +49,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const res = http.getResponse<ServerResponse>();
 
     const problem = this.toProblem(exception);
+    const headers = exception instanceof ProblemException ? exception.problem.headers : undefined;
     if (req.correlationId) problem.requestId = req.correlationId;
     if (problem.status >= 500) {
       this.logger.error({ err: exception, correlationId: req.correlationId }, 'Unhandled error');
@@ -56,6 +57,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     if (res.headersSent) return;
     res.statusCode = problem.status;
+    for (const [name, value] of Object.entries(headers ?? {})) res.setHeader(name, value);
     res.setHeader('Content-Type', `${PROBLEM_CONTENT_TYPE}; charset=utf-8`);
     res.end(JSON.stringify(problem));
   }

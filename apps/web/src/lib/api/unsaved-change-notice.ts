@@ -1,10 +1,11 @@
 /**
  * Remembers that a change was lost because the session ended mid-request (spec Edge Cases), so
- * the sign-in page can tell the owner after the next sign-in. Kept in `sessionStorage`: it
- * belongs to this browser tab only and never leaves the browser.
+ * the owner is told after signing in again. Kept in `sessionStorage`: it belongs to this browser
+ * tab and never leaves the browser. Readable as an external store (`useSyncExternalStore`).
  */
 
 const STORAGE_KEY = 'acc:unsaved-change';
+const listeners = new Set<() => void>();
 
 function storage(): Storage | null {
   try {
@@ -15,14 +16,26 @@ function storage(): Storage | null {
   }
 }
 
-export function rememberUnsavedChange(): void {
-  storage()?.setItem(STORAGE_KEY, '1');
+function notify(): void {
+  for (const listener of listeners) listener();
 }
 
-/** True once after a change was lost; reading the notice clears it. */
-export function takeUnsavedChangeNotice(): boolean {
-  const store = storage();
-  if (store?.getItem(STORAGE_KEY) !== '1') return false;
-  store.removeItem(STORAGE_KEY);
-  return true;
+export function rememberUnsavedChange(): void {
+  storage()?.setItem(STORAGE_KEY, '1');
+  notify();
+}
+
+export function hasUnsavedChangeNotice(): boolean {
+  return storage()?.getItem(STORAGE_KEY) === '1';
+}
+
+/** The owner read the notice. */
+export function dismissUnsavedChangeNotice(): void {
+  storage()?.removeItem(STORAGE_KEY);
+  notify();
+}
+
+export function subscribeUnsavedChangeNotice(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }

@@ -1,0 +1,93 @@
+/* City renderer (contracts/city-view-model.md). Sprites scale by integer factors only. */
+.city {
+  --tile: 96px;
+  overflow-x: auto;
+  padding: 1rem;
+  background: #7aa35a;
+  border-radius: 4px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--tile));
+  grid-auto-rows: calc(var(--tile) + 1.5rem);
+  gap: 0.5rem;
+  width: max-content;
+}
+
+.building {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #1b1b1b;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.building:hover {
+  border-color: rgb(0 0 0 / 35%);
+}
+
+.building:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #1b1b1b;
+}
+
+.sprite {
+  width: 72px; /* 24px sprite at 3× */
+  height: 96px;
+  image-rendering: pixelated;
+}
+
+.name {
+  max-width: var(--tile);
+  overflow: hidden;
+  padding: 0 0.25rem;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 85%);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Paused: desaturated and hatched, and the visible tag says so (not color alone). No motion. */
+.paused .sprite {
+  filter: grayscale(1) brightness(0.9);
+}
+
+.paused .name {
+  background: repeating-linear-gradient(-45deg, #ffffff, #ffffff 4px, #dddddd 4px, #dddddd 8px);
+}
+
+.tag {
+  padding: 0 0.25rem;
+  border: 1px solid #1b1b1b;
+  border-radius: 2px;
+  background: #ffffff;
+  font-size: 0.6875rem;
+}
+
+/* Without a sprite the button still shows its name and status. */
+.noSprite {
+  min-height: 6rem;
+  border-color: #1b1b1b;
+  background: #f4efe2;
+}
+
+@media (max-width: 640px) {
+  .city {
+    --tile: 72px;
+  }
+
+  .sprite {
+    width: 48px; /* 2× */
+    height: 64px;
+  }
+}

@@ -54,6 +54,22 @@ describe('fixtures', () => {
   });
 });
 
+describe('GET /api/city', () => {
+  it('never shows the owner’s companies to the foreign account', async () => {
+    const res = await request(testApp.server).get('/api/city').set('Cookie', foreignCookie);
+    expect(res.status).toBe(200);
+    const ids = (res.body as { buildings: { companyId: string }[] }).buildings.map(
+      (building) => building.companyId,
+    );
+    expect(ids.sort()).toEqual(fixtures.foreign.companies.map((company) => company.id).sort());
+    for (const company of fixtures.owner.companies) expect(ids).not.toContain(company.id);
+  });
+
+  it('answers 401 to an anonymous caller', async () => {
+    await request(testApp.server).get('/api/city').expect(401);
+  });
+});
+
 describe.runIf(COMPANY_ENDPOINTS.length > 0)('company endpoints', () => {
   it.each(COMPANY_ENDPOINTS)(
     '$name: a foreign account gets the same 404 as for a missing company',

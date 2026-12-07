@@ -10,6 +10,7 @@ import { PrismaModule } from './common/prisma/prisma.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { SessionGuard } from './modules/auth/session.guard.js';
+import { CityModule } from './modules/city/city.module.js';
 import { CompaniesModule } from './modules/companies/companies.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
@@ -31,6 +32,7 @@ export class AppModule {
         AuthModule,
         AuditModule,
         CompaniesModule,
+        CityModule,
         StorageModule,
         HealthModule,
       ],

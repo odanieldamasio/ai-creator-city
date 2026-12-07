@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { ConfigError, loadConfig } from './common/config/config.js';
+import { configureApp } from './configure-app.js';
 
 // Local development reads the repository-root `.env` (same file as docker-compose.yml and
 // prisma.config.ts). Variables already set in the environment win; production sets them all and
@@ -16,8 +17,7 @@ async function bootstrap(): Promise<void> {
   const config = loadConfig();
   const app = await NestFactory.create(AppModule.register(config), { bufferLogs: true });
   app.useLogger(app.get(Logger));
-  // The web app proxies same-origin `/api/*` requests to this service (research R3).
-  app.setGlobalPrefix('api');
+  configureApp(app);
   app.enableShutdownHooks();
   await app.listen(config.apiPort);
 }

@@ -3,7 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { messages } from '@/i18n/messages';
 import { createApiClient } from './client';
 import { ApiError, NETWORK_ERROR_TYPE, errorMessage } from './errors';
-import { rememberUnsavedChange, takeUnsavedChangeNotice } from './unsaved-change-notice';
+import {
+  dismissUnsavedChangeNotice,
+  hasUnsavedChangeNotice,
+  rememberUnsavedChange,
+  subscribeUnsavedChangeNotice,
+} from './unsaved-change-notice';
 
 function jsonResponse(status: number, body: unknown, contentType = 'application/json') {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': contentType } });
@@ -118,10 +123,16 @@ describe('unsaved change notice', () => {
     window.sessionStorage.clear();
   });
 
-  it('is shown once after it was remembered', () => {
-    expect(takeUnsavedChangeNotice()).toBe(false);
+  it('stays until dismissed and notifies subscribers', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeUnsavedChangeNotice(listener);
+    expect(hasUnsavedChangeNotice()).toBe(false);
     rememberUnsavedChange();
-    expect(takeUnsavedChangeNotice()).toBe(true);
-    expect(takeUnsavedChangeNotice()).toBe(false);
+    expect(hasUnsavedChangeNotice()).toBe(true);
+    expect(hasUnsavedChangeNotice()).toBe(true);
+    dismissUnsavedChangeNotice();
+    expect(hasUnsavedChangeNotice()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(2);
+    unsubscribe();
   });
 });

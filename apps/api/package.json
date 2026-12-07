@@ -14,7 +14,10 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "prisma": "prisma",
     "prisma:generate": "prisma generate",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "owner:create": "nest build && node dist/modules/auth/owner-create.command.js",
+    "owner:reset-password": "nest build && node dist/modules/auth/owner-reset-password.command.js",
+    "e2e:prepare": "prisma migrate reset --force && printf '%s\\n' \"$E2E_OWNER_EMAIL\" 'Dona E2E' \"$E2E_OWNER_PASSWORD\" \"$E2E_OWNER_PASSWORD\" | pnpm owner:create"
   },
   "dependencies": {
     "@ai-creator-city/contracts": "workspace:*",

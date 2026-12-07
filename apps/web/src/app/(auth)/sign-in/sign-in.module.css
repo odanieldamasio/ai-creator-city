@@ -1,0 +1,55 @@
+.page {
+  max-width: 24rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+.title {
+  margin-bottom: 0.25rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.field input {
+  padding: 0.5rem;
+  border: 1px solid #555555;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.submit {
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: 4px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.error {
+  margin: 0;
+  padding: 0.75rem;
+  border-left: 4px solid;
+  border-radius: 4px;
+}
+
+.error {
+  border-color: #b91c1c;
+  background: #fde8e8;
+}

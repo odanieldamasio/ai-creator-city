@@ -11,12 +11,15 @@ export const NETWORK_ERROR_TYPE = 'urn:ai-creator-city:client/network';
 export class ApiError extends Error {
   readonly status: number;
   readonly problem: Problem;
+  /** Seconds from the `Retry-After` header of a `429`, when present. */
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(problem: Problem) {
+  constructor(problem: Problem, retryAfterSeconds?: number) {
     super(problem.title);
     this.name = 'ApiError';
     this.status = problem.status;
     this.problem = problem;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 
   get type(): string {

@@ -9,6 +9,7 @@ import { AppModule } from '../../src/app.module.js';
 import { CLOCK, type Clock } from '../../src/common/clock/clock.js';
 import type { AppConfig } from '../../src/common/config/config.js';
 import { PrismaService } from '../../src/common/prisma/prisma.service.js';
+import { configureApp } from '../../src/configure-app.js';
 import { testConfig } from './config.js';
 
 export const TEST_APP_ORIGIN = 'http://localhost:3000';
@@ -62,7 +63,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
 
   const app = moduleRef.createNestApplication({ bufferLogs: true });
   app.useLogger(app.get(Logger));
-  app.setGlobalPrefix('api');
+  configureApp(app);
   await app.init();
 
   return {

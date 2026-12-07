@@ -19,6 +19,14 @@ env:
   APP_ORIGIN: http://localhost:3000
   API_PORT: '4000'
   API_INTERNAL_URL: http://localhost:4000
+  # Object storage settings the API requires at startup. The e2e journeys never reach storage;
+  # integration tests start their own MinIO through Testcontainers.
+  S3_ENDPOINT: http://localhost:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: company-logos-ci
+  S3_ACCESS_KEY_ID: ci-access-key
+  S3_SECRET_ACCESS_KEY: ci-secret-key
+  S3_FORCE_PATH_STYLE: 'true'
   NEXT_TELEMETRY_DISABLED: '1'
 
 jobs:
@@ -86,6 +94,7 @@ jobs:
         run: pnpm --filter web exec playwright install --with-deps chromium
 
       - name: End-to-end tests
+        # Uses its own database (`<DATABASE_URL name>_e2e`), recreated with a test owner.
         run: pnpm test:e2e
 
       - name: Upload Playwright report

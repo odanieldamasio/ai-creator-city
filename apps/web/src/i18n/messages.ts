@@ -39,7 +39,47 @@ export const messages = {
     network: 'Sem conexão com o servidor. Verifique sua internet e tente novamente.',
     unexpected: 'Ocorreu um erro inesperado. Tente novamente.',
   },
+  signIn: {
+    title: 'Entrar',
+    description: 'Entre com a conta de dono desta cidade.',
+    email: 'E-mail',
+    password: 'Senha',
+    submit: 'Entrar',
+    submitting: 'Entrando…',
+    invalidCredentials: 'E-mail ou senha incorretos.',
+    invalidInput: 'Informe um e-mail válido e a senha.',
+    blocked: (time: string) =>
+      `Muitas tentativas sem sucesso. Por segurança, o acesso com este e-mail está bloqueado até ${time}.`,
+  },
+  shell: {
+    signOut: 'Sair',
+    signingOut: 'Saindo…',
+    mainNavigation: 'Navegação principal',
+    city: 'Cidade',
+  },
+  city: {
+    title: 'Sua cidade',
+    regionLabel: 'Mapa da cidade',
+    keyboardHint: 'Use as setas para percorrer os prédios e Enter para abrir uma empresa.',
+    status: { ACTIVE: 'Ativa', PAUSED: 'Pausada' },
+    buildingLabel: (name: string, status: string) => `${name}, ${status}`,
+    empty: {
+      title: 'Sua cidade ainda está vazia',
+      description:
+        'Cada empresa de conteúdo vira um prédio na cidade. Crie a primeira empresa para começar.',
+    },
+    overview: {
+      title: 'Visão geral',
+      active: 'Ativas',
+      paused: 'Pausadas',
+      archived: 'Arquivadas',
+      production: 'Produção',
+    },
+    loading: 'Carregando a cidade…',
+    error: 'Não foi possível carregar a cidade.',
+  },
   session: {
+    dismiss: 'Entendi',
     unsavedChange:
       'Sua sessão terminou antes de a última alteração ser salva. Ela não foi aplicada: faça a alteração novamente.',
   },

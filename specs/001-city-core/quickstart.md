@@ -25,7 +25,14 @@ pnpm --filter api owner:create           # interactive: email, display name, pas
 pnpm dev                                 # web on :3000, api on :4000 (proxied at /api)
 ```
 
-`owner:create` refuses to run when an owner already exists.
+`owner:create` refuses to run when an owner already exists. A forgotten password is replaced with
+`pnpm --filter api owner:reset-password`, which also signs out every session. Both commands build
+the API first and read `DATABASE_URL` from the environment or the root `.env`.
+
+End-to-end tests (`pnpm test:e2e`) run on ports 3100 (web) and 4100 (API) against a separate
+database named `<DATABASE_URL database>_e2e`, recreated with a test owner on every run, so they can
+run while `pnpm dev` is up and never touch development data. Install the browser once with
+`pnpm --filter web exec playwright install chromium`.
 
 ## Automated checks
 
