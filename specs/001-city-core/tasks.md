@@ -105,10 +105,10 @@ named in them.
 
 ### Web foundation
 
-- [ ] T035 [P] Implement the typed API client (same-origin fetch, problem+json parsing into typed errors, `401` handling that redirects to sign-in; when the `401` interrupts a change, keep a notice that is shown after the next sign-in saying the change was not saved, per spec Edge Cases) in `apps/web/src/lib/api/client.ts` and the TanStack Query provider in `apps/web/src/app/providers.tsx`
-- [ ] T036 [P] Create the central interface-text module `apps/web/src/i18n/messages.ts` in pt-BR; every user-visible string in later tasks MUST come from it (spec FR-042)
-- [ ] T037 [P] Implement pt-BR date and number formatting helpers with `Intl` in `apps/web/src/i18n/format.ts` (with unit tests in `apps/web/src/i18n/format.test.ts`) and set `lang="pt-BR"` in `apps/web/src/app/layout.tsx` (spec FR-042)
-- [ ] T038 [P] Implement shared screen-state components (`Loading`, `Empty`, `ErrorState` with retry, `Unavailable`, `NotAvailableYet`) in `apps/web/src/components/states/` per spec FR-036 and FR-029
+- [X] T035 [P] Implement the typed API client (same-origin fetch, problem+json parsing into typed errors, `401` handling that redirects to sign-in; when the `401` interrupts a change, keep a notice that is shown after the next sign-in saying the change was not saved, per spec Edge Cases) in `apps/web/src/lib/api/client.ts` and the TanStack Query provider in `apps/web/src/app/providers.tsx`
+- [X] T036 [P] Create the central interface-text module `apps/web/src/i18n/messages.ts` in pt-BR; every user-visible string in later tasks MUST come from it (spec FR-042)
+- [X] T037 [P] Implement pt-BR date and number formatting helpers with `Intl` in `apps/web/src/i18n/format.ts` (with unit tests in `apps/web/src/i18n/format.test.ts`) and set `lang="pt-BR"` in `apps/web/src/app/layout.tsx` (spec FR-042)
+- [X] T038 [P] Implement shared screen-state components (`Loading`, `Empty`, `ErrorState` with retry, `Unavailable`, `NotAvailableYet`) in `apps/web/src/components/states/` per spec FR-036 and FR-029
 
 **Checkpoint**: Foundation ready. User story work can begin.
 

@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Read `README.md` and `.specify/memory/constitution.md` before making architectural or implementation changes.
 
 ## Current repository state
-- Workspace (pnpm + Turborepo): `apps/web` (Next.js 16), `apps/api` (NestJS 12, ESM), `packages/contracts` (Zod 4, built to `dist/`). Phase 1 (Setup) is done; Phase 2 (Foundational) is in progress — see `specs/001-city-core/tasks.md` for checked tasks.
+- Workspace (pnpm + Turborepo): `apps/web` (Next.js 16), `apps/api` (NestJS 12, ESM), `packages/contracts` (Zod 4, built to `dist/`). Phases 1 (Setup) and 2 (Foundational) are done; user stories start at Phase 3 — see `specs/001-city-core/tasks.md` for checked tasks. Integration tests start PostgreSQL and MinIO (`cgr.dev/chainguard/minio`; MinIO left Docker Hub) with Testcontainers.
 - Commands (from the repo root): `pnpm dev`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm build`. One package: `pnpm --filter api <script>` (`api`, `web`, `@ai-creator-city/contracts`). One test file: `pnpm --filter api exec vitest run <path>`. Prisma: `pnpm --filter api prisma <command>`.
 - API unit tests live in `apps/api/tests/unit/`; integration and authz tests in `apps/api/tests/{integration,authz}/` use `vitest.integration.config.ts` and a Testcontainers PostgreSQL (needs Docker access). Web unit tests sit next to the source (`*.test.ts(x)`); e2e tests in `apps/web/tests/e2e/`.
 - TypeScript is pinned to 6.0 (typescript-eslint does not support 7.x yet) and Prisma to 7.10 (the npm `latest` tag is an 8.0 RC). Build scripts allowed for dependencies are listed under `allowBuilds` in `pnpm-workspace.yaml`.
