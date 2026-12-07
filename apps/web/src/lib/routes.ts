@@ -3,6 +3,10 @@
 export const ROUTES = {
   signIn: '/sign-in',
   city: '/city',
+  /** The city with focus on a building, e.g. the company just created. */
+  cityFocus: (companyId: string) => `/city?focus=${encodeURIComponent(companyId)}`,
+  companies: '/companies',
+  newCompany: '/companies/new',
   company: (companyId: string) => `/companies/${encodeURIComponent(companyId)}`,
 } as const;
 

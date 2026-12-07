@@ -23,6 +23,8 @@ export interface TestAppOptions {
   readonly extraModules?: readonly Type[];
   /** Keep log lines in `TestApp.logs` instead of discarding them. */
   readonly captureLogs?: boolean;
+  /** Providers replaced by test doubles (for example to inject a failure). */
+  readonly overrides?: readonly { readonly provide: unknown; readonly useValue: unknown }[];
 }
 
 export interface TestApp {
@@ -59,6 +61,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     imports: [AppModule.register(config, { destination }), ...(options.extraModules ?? [])],
   });
   if (options.clock) builder = builder.overrideProvider(CLOCK).useValue(options.clock);
+  for (const override of options.overrides ?? []) {
+    builder = builder.overrideProvider(override.provide).useValue(override.useValue);
+  }
   const moduleRef = await builder.compile();
 
   const app = moduleRef.createNestApplication({ bufferLogs: true });

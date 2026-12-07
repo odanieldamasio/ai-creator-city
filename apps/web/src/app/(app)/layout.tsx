@@ -14,6 +14,7 @@ export default function AppLayout({ children }: Readonly<{ children: ReactNode }
         <p className={styles.brand}>{messages.app.name}</p>
         <nav className={styles.nav} aria-label={messages.shell.mainNavigation}>
           <Link href={ROUTES.city}>{messages.shell.city}</Link>
+          <Link href={ROUTES.companies}>{messages.shell.companies}</Link>
           <SignOutButton />
         </nav>
       </header>

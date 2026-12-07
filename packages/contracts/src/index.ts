@@ -6,5 +6,7 @@
  */
 export { z } from 'zod';
 export * from './auth.js';
+export * from './catalog.js';
 export * from './city.js';
 export * from './common.js';
+export * from './company.js';

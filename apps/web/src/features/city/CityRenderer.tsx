@@ -1,6 +1,6 @@
 'use client';
 
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { messages } from '@/i18n/messages';
 import styles from './city.module.css';
 import type { BuildingViewModel, CityViewModel } from './view-model';
@@ -9,6 +9,8 @@ export interface CityRendererProps {
   readonly city: CityViewModel;
   /** Pointer click, Enter, or Space on a building. */
   readonly onSelectBuilding: (companyId: string) => void;
+  /** Building that receives keyboard focus when the city appears (e.g. a new company). */
+  readonly focusCompanyId?: string;
 }
 
 const SPRITE_PATH = (variantId: string) => `/sprites/buildings/${variantId}.png`;
@@ -18,12 +20,18 @@ const SPRITE_PATH = (variantId: string) => `/sprites/buildings/${variantId}.png`
  * button; the city is a single Tab stop and arrow keys move between buildings (roving tabindex).
  * The renderer only draws what the view model says and reports selections.
  */
-export function CityRenderer({ city, onSelectBuilding }: CityRendererProps) {
+export function CityRenderer({ city, onSelectBuilding, focusCompanyId }: CityRendererProps) {
   const { buildings, layout } = city;
-  const [activeIndex, setActiveIndex] = useState(0);
+  const focusIndex = buildings.findIndex((building) => building.companyId === focusCompanyId);
+  const [activeIndex, setActiveIndex] = useState(Math.max(focusIndex, 0));
   const [failedSprites, setFailedSprites] = useState<ReadonlySet<string>>(new Set());
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const current = Math.min(activeIndex, Math.max(buildings.length - 1, 0));
+
+  useEffect(() => {
+    if (focusIndex >= 0) buttons.current[focusIndex]?.focus();
+    // Only when the requested building changes, not on every re-render.
+  }, [focusIndex]);
 
   function moveTo(index: number) {
     if (index < 0 || index >= buildings.length) return;

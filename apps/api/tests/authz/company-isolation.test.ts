@@ -70,6 +70,43 @@ describe('GET /api/city', () => {
   });
 });
 
+describe('/api/companies', () => {
+  it('never lists the owner’s companies to the foreign account, in any status', async () => {
+    const res = await request(testApp.server)
+      .get('/api/companies?status=ACTIVE,PAUSED,ARCHIVED')
+      .set('Cookie', foreignCookie);
+    expect(res.status).toBe(200);
+    const ids = (res.body as { items: { id: string }[] }).items.map((item) => item.id);
+    for (const company of fixtures.owner.companies) expect(ids).not.toContain(company.id);
+  });
+
+  it('creates in the caller’s own city only', async () => {
+    const res = await request(testApp.server)
+      .post('/api/companies')
+      .set('Origin', TEST_APP_ORIGIN)
+      .set('Cookie', foreignCookie)
+      .send({ name: 'Criada Pelo Estrangeiro' });
+    expect(res.status).toBe(201);
+    const created = await testApp.prisma.company.findUniqueOrThrow({
+      where: { id: (res.body as { id: string }).id },
+    });
+    expect(created.cityId).toBe(fixtures.foreign.cityId);
+    const ownerList = await testApp.prisma.company.count({
+      where: { cityId: fixtures.owner.cityId, name: 'Criada Pelo Estrangeiro' },
+    });
+    expect(ownerList).toBe(0);
+  });
+
+  it('answers 401 to anonymous list and create', async () => {
+    await request(testApp.server).get('/api/companies').expect(401);
+    await request(testApp.server)
+      .post('/api/companies')
+      .set('Origin', TEST_APP_ORIGIN)
+      .send({ name: 'Anônima' })
+      .expect(401);
+  });
+});
+
 describe.runIf(COMPANY_ENDPOINTS.length > 0)('company endpoints', () => {
   it.each(COMPANY_ENDPOINTS)(
     '$name: a foreign account gets the same 404 as for a missing company',

@@ -1,7 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { Empty, ErrorState, Loading, Unavailable } from '@/components/states';
 import { CityRenderer } from '@/features/city/CityRenderer';
 import { toCityViewModel } from '@/features/city/view-model';
@@ -14,7 +16,17 @@ import styles from './city-page.module.css';
 
 /** The owner's city (US1): buildings from stored data, plus overview counts (FR-031, FR-032). */
 export default function CityPage() {
+  return (
+    <Suspense>
+      <City />
+    </Suspense>
+  );
+}
+
+function City() {
   const router = useRouter();
+  // `?focus=<companyId>` puts keyboard focus on that building, e.g. after creating the company.
+  const focusCompanyId = useSearchParams().get('focus') ?? undefined;
   const query = useQuery({ queryKey: queryKeys.city, queryFn: ({ signal }) => fetchCity(signal) });
   const view = toCityViewModel(
     query.status === 'success' ? { status: 'success', data: query.data } : { status: query.status },
@@ -25,7 +37,12 @@ export default function CityPage() {
 
   return (
     <>
-      <h1>{messages.city.title}</h1>
+      <div className={styles.heading}>
+        <h1>{messages.city.title}</h1>
+        <Link className={styles.newCompany} href={ROUTES.newCompany}>
+          {messages.companies.newCompany}
+        </Link>
+      </div>
       {query.data ? (
         <dl className={styles.overview} aria-label={messages.city.overview.title}>
           <div>
@@ -62,6 +79,7 @@ export default function CityPage() {
       {view.state === 'ready' ? (
         <CityRenderer
           city={view}
+          {...(focusCompanyId ? { focusCompanyId } : {})}
           onSelectBuilding={(companyId) => {
             router.push(ROUTES.company(companyId));
           }}

@@ -409,14 +409,18 @@ components:
       enum: [YOUTUBE, INSTAGRAM, TIKTOK, FACEBOOK, X, OTHER]
 
     BrandThemeId:
-      description: Predefined visual theme ids (the final list is defined with the pixel-art assets)
+      description: >-
+        Predefined visual theme ids (packages/contracts/src/catalog.ts). Ids are stored, so they
+        never change; new ones may be added with the pixel-art assets.
       type: string
-      pattern: '^[a-z0-9-]{1,40}$'
+      enum: [default, ocean, forest, sunset]
 
     BuildingVariantId:
-      description: Predefined building variant ids (the final list is defined with the pixel-art assets)
+      description: >-
+        Predefined building variant ids (packages/contracts/src/catalog.ts). When omitted at
+        creation, variants take turns by plot. Ids never change; new ones may be added.
       type: string
-      pattern: '^[a-z0-9-]{1,40}$'
+      enum: [default, tower, studio]
 
     PublicationObjectives:
       type: object

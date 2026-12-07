@@ -1,0 +1,39 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.newCompany {
+  padding: 0.5rem 0.875rem;
+  border-radius: 4px;
+  background: #1d4ed8;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.table {
+  width: 100%;
+  max-width: 48rem;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid #c8c8d0;
+  text-align: left;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.loadMore {
+  margin-top: 1rem;
+  padding: 0.5rem 0.875rem;
+  font: inherit;
+  cursor: pointer;
+}

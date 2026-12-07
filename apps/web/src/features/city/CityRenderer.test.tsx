@@ -44,6 +44,13 @@ describe('CityRenderer', () => {
     expect(screen.getByText('Pausada')).toBeTruthy();
   });
 
+  it('focuses the requested building and makes it the Tab stop', () => {
+    render(<CityRenderer city={city} onSelectBuilding={vi.fn()} focusCompanyId="gama" />);
+    const gama = screen.getByRole('button', { name: 'Gama, Ativa' });
+    expect(document.activeElement).toBe(gama);
+    expect(gama.tabIndex).toBe(0);
+  });
+
   it('is a single Tab stop', () => {
     render(<CityRenderer city={city} onSelectBuilding={vi.fn()} />);
     const tabbable = screen.getAllByRole('button').filter((button) => button.tabIndex === 0);
