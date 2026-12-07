@@ -1,0 +1,11 @@
+// Prisma schema for AI Creator City (data-model.md).
+// Models are added by T011–T013; migrations live in ./migrations.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

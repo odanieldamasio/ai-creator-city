@@ -7,7 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Read `README.md` and `.specify/memory/constitution.md` before making architectural or implementation changes.
 
 ## Current repository state
-- No application code yet. The planned workspace (pnpm + Turborepo: `apps/web` Next.js, `apps/api` NestJS, `packages/contracts` Zod) and its commands are defined in `specs/001-city-core/plan.md` and `quickstart.md`. Replace this line with the real commands once they exist; do not invent them.
+- Workspace (pnpm + Turborepo): `apps/web` (Next.js 16), `apps/api` (NestJS 12, ESM), `packages/contracts` (Zod 4, built to `dist/`). Phase 1 (Setup) is done; features start in Phase 2.
+- Commands (from the repo root): `pnpm dev`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm build`. One package: `pnpm --filter api <script>` (`api`, `web`, `@ai-creator-city/contracts`). One test file: `pnpm --filter api exec vitest run <path>`. Prisma: `pnpm --filter api prisma <command>`.
+- API unit tests live in `apps/api/tests/unit/`; integration and authz tests in `apps/api/tests/{integration,authz}/` use `vitest.integration.config.ts` and a Testcontainers PostgreSQL (needs Docker access). Web unit tests sit next to the source (`*.test.ts(x)`); e2e tests in `apps/web/tests/e2e/`.
+- TypeScript is pinned to 6.0 (typescript-eslint does not support 7.x yet) and Prisma to 7.10 (the npm `latest` tag is an 8.0 RC). Build scripts allowed for dependencies are listed under `allowBuilds` in `pnpm-workspace.yaml`.
 - Active feature: `specs/001-city-core/` (City Core & Company Management). Spec, plan, research, data model, contracts, and `tasks.md` (T001–T111) are written; implementation starts at Phase 1 (Setup). Pointer file: `.specify/feature.json`.
 - `docs/DEVELOPMENT-WORKFLOW.md` defines the Spec Kit sequence: constitution → specify → clarify → plan → checklist → tasks → analyze → implement (small batches) → converge. Clarify, checklist, and analyze are mandatory quality gates for this project.
 - Spec Kit (v1.4.8, `sh` scripts) lives at the repo root (`.specify/`, `.claude/skills/speckit-*`). Commands use the `-` separator (`/speckit-tasks`, not `/speckit.tasks`). The nested `ai-creator-city/` directory is a leftover copy from the first `specify init` and is not used.

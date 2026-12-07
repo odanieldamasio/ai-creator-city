@@ -1,0 +1,18 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+allowBuilds:
+  '@prisma/engines': true
+  '@swc/core': true
+  cpu-features: false
+  prisma: true
+  protobufjs: false
+  ssh2: false
+minimumReleaseAgeExclude:
+  - '@turbo/darwin-64@2.11.14'
+  - '@turbo/darwin-arm64@2.11.14'
+  - '@turbo/linux-64@2.11.14'
+  - '@turbo/linux-arm64@2.11.14'
+  - '@turbo/windows-64@2.11.14'
+  - '@turbo/windows-arm64@2.11.14'
+  - turbo@2.11.14

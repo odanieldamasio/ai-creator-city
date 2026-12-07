@@ -51,16 +51,16 @@ named in them.
 
 **Purpose**: Workspace, tooling, and local services
 
-- [ ] T001 Create the pnpm/Turborepo workspace root: `package.json` (with `packageManager` field for Corepack), `pnpm-workspace.yaml` (`apps/*`, `packages/*`), `turbo.json`, `.gitignore` (including `.env`), and `.nvmrc` pinned to the current Node.js active LTS, per research R1
-- [ ] T002 [P] Add strict TypeScript base config `tsconfig.base.json`, ESLint flat config `eslint.config.mjs`, and Prettier config `.prettierrc` at the repository root
-- [ ] T003 [P] Create `docker-compose.yml` with PostgreSQL and MinIO (with health checks and a bucket bootstrap) and `.env.example` listing `DATABASE_URL`, object storage endpoint/bucket/keys, and `APP_ORIGIN`, with placeholder values only, per research R14
-- [ ] T004 Scaffold the NestJS app in `apps/api/` (`package.json`, `tsconfig.json`, `src/main.ts`, `src/app.module.ts`) with Vitest + SWC configured in `apps/api/vitest.config.ts` and a separate integration config `apps/api/vitest.integration.config.ts`
-- [ ] T005 [P] Scaffold the Next.js App Router app in `apps/web/` (`package.json`, `tsconfig.json`, `src/app/layout.tsx`) with a `/api/:path*` rewrite to the API in `apps/web/next.config.ts` and Vitest configured in `apps/web/vitest.config.ts`, per research R3
-- [ ] T006 [P] Scaffold `packages/contracts/` (`package.json`, `tsconfig.json`, `src/index.ts`) exporting Zod schemas and inferred types, consumed by `apps/api` and `apps/web`, per research R7
-- [ ] T007 [P] Configure Playwright with axe accessibility checks in `apps/web/playwright.config.ts` and `apps/web/tests/e2e/support/a11y.ts`
+- [X] T001 Create the pnpm/Turborepo workspace root: `package.json` (with `packageManager` field for Corepack), `pnpm-workspace.yaml` (`apps/*`, `packages/*`), `turbo.json`, `.gitignore` (including `.env`), and `.nvmrc` pinned to the current Node.js active LTS, per research R1
+- [X] T002 [P] Add strict TypeScript base config `tsconfig.base.json`, ESLint flat config `eslint.config.mjs`, and Prettier config `.prettierrc` at the repository root
+- [X] T003 [P] Create `docker-compose.yml` with PostgreSQL and MinIO (with health checks and a bucket bootstrap) and `.env.example` listing `DATABASE_URL`, object storage endpoint/bucket/keys, and `APP_ORIGIN`, with placeholder values only, per research R14
+- [X] T004 Scaffold the NestJS app in `apps/api/` (`package.json`, `tsconfig.json`, `src/main.ts`, `src/app.module.ts`) with Vitest + SWC configured in `apps/api/vitest.config.ts` and a separate integration config `apps/api/vitest.integration.config.ts`
+- [X] T005 [P] Scaffold the Next.js App Router app in `apps/web/` (`package.json`, `tsconfig.json`, `src/app/layout.tsx`) with a `/api/:path*` rewrite to the API in `apps/web/next.config.ts` and Vitest configured in `apps/web/vitest.config.ts`, per research R3
+- [X] T006 [P] Scaffold `packages/contracts/` (`package.json`, `tsconfig.json`, `src/index.ts`) exporting Zod schemas and inferred types, consumed by `apps/api` and `apps/web`, per research R7
+- [X] T007 [P] Configure Playwright with axe accessibility checks in `apps/web/playwright.config.ts` and `apps/web/tests/e2e/support/a11y.ts`
 - [ ] T008 [P] Create the integration-test database helper in `apps/api/tests/support/database.ts` that starts PostgreSQL with Testcontainers, applies Prisma migrations, and truncates tables between tests, per research R12
-- [ ] T009 Define root scripts in `package.json` and pipelines in `turbo.json` for `dev`, `lint`, `format:check`, `typecheck`, `test`, `test:integration`, `test:e2e`, `build`, and `perf`, matching [quickstart.md](quickstart.md) (depends on T004, T005, T006)
-- [ ] T010 [P] Create `.github/workflows/ci.yml` running frozen-lockfile install, lint, format check, typecheck, unit tests, integration tests, Prisma migration drift check, build, and e2e tests, per research R14 (depends on T009)
+- [X] T009 Define root scripts in `package.json` and pipelines in `turbo.json` for `dev`, `lint`, `format:check`, `typecheck`, `test`, `test:integration`, `test:e2e`, `build`, and `perf`, matching [quickstart.md](quickstart.md) (depends on T004, T005, T006)
+- [X] T010 [P] Create `.github/workflows/ci.yml` running frozen-lockfile install, lint, format check, typecheck, unit tests, integration tests, Prisma migration drift check, build, and e2e tests, per research R14 (depends on T009)
 
 ---
 

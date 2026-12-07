@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+next-env.d.ts
+apps/api/src/generated/
+# Reviewed design documents are formatted by hand
+specs/
+.specify/
+.claude/
+docs/
+*.md

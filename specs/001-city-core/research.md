@@ -19,8 +19,11 @@ implementation, checked against official documentation, and pinned in the lockfi
 - **Alternatives considered**: npm/yarn workspaces without a task runner (no caching or task
   graph); Nx (more capable but heavier than needed for two apps); separate repositories (breaks
   shared contracts and complicates atomic changes).
-- **Note**: pnpm is not installed on the current development machine. It must be enabled (for
-  example through Corepack) as part of the setup task.
+- **Note**: Node.js 26 no longer bundles Corepack, so pnpm is installed on its own (standalone
+  installer or `npm i -g pnpm`). The root `package.json` pins the version in `packageManager`.
+- **Versions chosen at setup (2026-12-06)**: TypeScript 6.0 instead of 7.0, because
+  `typescript-eslint` supports TypeScript below 6.1 only. Prisma 7.10 (latest stable), because the
+  `latest` npm tag points to an 8.0 release candidate.
 
 ## R2. Infrastructure this feature needs (and what it defers)
 
