@@ -1,5 +1,7 @@
-// Prisma schema for AI Creator City (data-model.md).
-// Models are added by T011–T013; migrations live in ./migrations.
+// Prisma schema for AI Creator City (specs/001-city-core/data-model.md).
+// Tables and columns use snake_case in the database; models and fields keep the domain names.
+// Constraints Prisma cannot express (check constraints, append-only triggers) live in the
+// migration SQL files under ./migrations.
 
 generator client {
   provider = "prisma-client"
@@ -8,4 +10,215 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// The single owner of the instance. Created only by the `owner:create` operator command.
+model Account {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  // The application stores it trimmed and lower-cased, so the unique constraint is
+  // case-insensitive (a migration check constraint rejects untrimmed or empty values).
+  email        String   @unique @db.VarChar(254)
+  passwordHash String   @map("password_hash")
+  displayName  String   @map("display_name") @db.VarChar(80)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions           Session[]
+  city               City?
+  companyPermissions CompanyPermission[]
+  auditEntries       AuditEntry[]
+  securityEvents     SecurityEvent[]
+
+  @@map("accounts")
+}
+
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  accountId  String   @map("account_id") @db.Uuid
+  // Hash of the opaque cookie token; the raw token is never stored.
+  tokenHash  String   @unique @map("token_hash")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("sessions")
+}
+
+model City {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  ownerAccountId String   @unique @map("owner_account_id") @db.Uuid
+  layoutVersion  Int      @default(1) @map("layout_version")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  owner     Account    @relation(fields: [ownerAccountId], references: [id], onDelete: Restrict)
+  companies Company[]
+  buildings Building[]
+
+  @@map("cities")
+}
+
+enum CompanyStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+
+  @@map("company_status")
+}
+
+// A label only: no platform connection or capability is implied.
+enum PrimaryPlatform {
+  YOUTUBE
+  INSTAGRAM
+  TIKTOK
+  FACEBOOK
+  X
+  OTHER
+
+  @@map("primary_platform")
+}
+
+enum FrequencyPeriod {
+  DAY
+  WEEK
+  MONTH
+
+  @@map("frequency_period")
+}
+
+enum CompanyRole {
+  OWNER
+
+  @@map("company_role")
+}
+
+enum AuditAction {
+  COMPANY_CREATED
+  COMPANY_UPDATED
+  COMPANY_PAUSED
+  COMPANY_REACTIVATED
+  COMPANY_ARCHIVED
+  COMPANY_RESTORED
+  COMPANY_LOGO_CHANGED
+  COMPANY_LOGO_REMOVED
+
+  @@map("audit_action")
+}
+
+// Companies are never deleted in this feature; ids are permanent (FR-016).
+model Company {
+  id                    String           @id @default(uuid(7)) @db.Uuid
+  cityId                String           @map("city_id") @db.Uuid
+  name                  String           @db.VarChar(80)
+  // Trimmed, lower-cased name; unique per city, archived companies included (FR-015).
+  nameKey               String           @map("name_key") @db.VarChar(80)
+  description           String?          @db.VarChar(1000)
+  brandDisplayName      String?          @map("brand_display_name") @db.VarChar(80)
+  // Predefined theme and variant ids are strings: the final lists come with the pixel-art
+  // assets (contracts/openapi.yaml `BrandThemeId`, `BuildingVariantId`).
+  brandThemeId          String           @map("brand_theme_id") @db.VarChar(40)
+  logoObjectKey         String?          @map("logo_object_key")
+  contentNiche          String?          @map("content_niche") @db.VarChar(120)
+  targetAudience        String?          @map("target_audience") @db.VarChar(500)
+  locale                String           @default("pt-BR") @db.VarChar(35)
+  primaryPlatform       PrimaryPlatform? @map("primary_platform")
+  contentFormats        String[]         @default([]) @map("content_formats") @db.VarChar(40)
+  targetFrequencyCount  Int?             @map("target_frequency_count")
+  targetFrequencyPeriod FrequencyPeriod? @map("target_frequency_period")
+  publicationNotes      String?          @map("publication_notes") @db.VarChar(500)
+  status                CompanyStatus    @default(ACTIVE)
+  // Optimistic concurrency (FR-019): incremented on every change.
+  version               Int              @default(1)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt            DateTime?        @map("archived_at") @db.Timestamptz(3)
+
+  city         City                @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  permissions  CompanyPermission[]
+  building     Building?
+  auditEntries AuditEntry[]
+
+  @@unique([cityId, nameKey])
+  @@index([cityId, status])
+  @@map("companies")
+}
+
+model CompanyPermission {
+  accountId String      @map("account_id") @db.Uuid
+  companyId String      @map("company_id") @db.Uuid
+  role      CompanyRole
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@id([accountId, companyId])
+  @@index([companyId])
+  @@map("company_permissions")
+}
+
+// Exactly one building per company. The plot stays reserved while the company is archived.
+model Building {
+  companyId String @id @map("company_id") @db.Uuid
+  cityId    String @map("city_id") @db.Uuid
+  plotIndex Int    @map("plot_index")
+  variantId String @map("variant_id") @db.VarChar(40)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  city    City    @relation(fields: [cityId], references: [id], onDelete: Restrict)
+
+  @@unique([cityId, plotIndex])
+  @@map("buildings")
+}
+
+// Append-only (a migration trigger rejects UPDATE and DELETE; research R9).
+model AuditEntry {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  companyId      String      @map("company_id") @db.Uuid
+  actorAccountId String      @map("actor_account_id") @db.Uuid
+  action         AuditAction
+  // `{ field: { before, after } }`; never credentials or file contents.
+  changes        Json        @default("{}")
+  correlationId  String      @map("correlation_id") @db.VarChar(128)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  actor   Account @relation(fields: [actorAccountId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, createdAt(sort: Desc)])
+  @@index([actorAccountId])
+  @@map("audit_entries")
+}
+
+enum SecurityEventType {
+  SIGN_IN_SUCCEEDED
+  SIGN_IN_FAILED
+  SIGN_IN_BLOCKED
+  SIGNED_OUT
+  PASSWORD_RESET
+
+  @@map("security_event_type")
+}
+
+// Append-only sign-in activity (research R16; a migration trigger rejects UPDATE and DELETE).
+// Never contains passwords or session tokens.
+model SecurityEvent {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  type          SecurityEventType
+  accountId     String?           @map("account_id") @db.Uuid
+  // Trimmed, lower-cased attempted email; set for SIGN_IN_FAILED and SIGN_IN_BLOCKED.
+  emailKey      String?           @map("email_key") @db.VarChar(254)
+  // Null for operator commands.
+  ipAddress     String?           @map("ip_address") @db.VarChar(45)
+  correlationId String?           @map("correlation_id") @db.VarChar(128)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  // Sign-in block query: failures for an email in the last 15 minutes (FR-040).
+  @@index([emailKey, type, createdAt])
+  @@index([accountId])
+  @@map("security_events")
 }

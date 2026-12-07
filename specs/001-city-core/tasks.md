@@ -58,7 +58,7 @@ named in them.
 - [X] T005 [P] Scaffold the Next.js App Router app in `apps/web/` (`package.json`, `tsconfig.json`, `src/app/layout.tsx`) with a `/api/:path*` rewrite to the API in `apps/web/next.config.ts` and Vitest configured in `apps/web/vitest.config.ts`, per research R3
 - [X] T006 [P] Scaffold `packages/contracts/` (`package.json`, `tsconfig.json`, `src/index.ts`) exporting Zod schemas and inferred types, consumed by `apps/api` and `apps/web`, per research R7
 - [X] T007 [P] Configure Playwright with axe accessibility checks in `apps/web/playwright.config.ts` and `apps/web/tests/e2e/support/a11y.ts`
-- [ ] T008 [P] Create the integration-test database helper in `apps/api/tests/support/database.ts` that starts PostgreSQL with Testcontainers, applies Prisma migrations, and truncates tables between tests, per research R12
+- [X] T008 [P] Create the integration-test database helper in `apps/api/tests/support/database.ts` that starts PostgreSQL with Testcontainers, applies Prisma migrations, and truncates tables between tests, per research R12
 - [X] T009 Define root scripts in `package.json` and pipelines in `turbo.json` for `dev`, `lint`, `format:check`, `typecheck`, `test`, `test:integration`, `test:e2e`, `build`, and `perf`, matching [quickstart.md](quickstart.md) (depends on T004, T005, T006)
 - [X] T010 [P] Create `.github/workflows/ci.yml` running frozen-lockfile install, lint, format check, typecheck, unit tests, integration tests, Prisma migration drift check, build, and e2e tests, per research R14 (depends on T009)
 
@@ -72,11 +72,11 @@ named in them.
 
 ### Persistence
 
-- [ ] T011 Define `Account`, `Session`, and `City` in `apps/api/prisma/schema.prisma` per data-model.md `Account.email`, `Account.passwordHash`, `Account.displayName`, `Session.accountId`, `Session.tokenHash`, `Session.lastSeenAt`, `Session.expiresAt`, `City.ownerAccountId`, and `City.layoutVersion`, and generate the first migration in `apps/api/prisma/migrations/`
-- [ ] T012 Define `Company`, `CompanyPermission`, `Building`, and `AuditEntry` in `apps/api/prisma/schema.prisma` per data-model.md, including data-model.md `Company.nameKey` (unique per `Company.cityId`), `CompanyPermission.accountId` + `CompanyPermission.companyId` (composite primary key), `CompanyPermission.role`, `Building.companyId` (primary key: exactly one building per company), `Building.plotIndex` (unique per `Building.cityId`), `AuditEntry.companyId`, `AuditEntry.action`, and the listed indexes and generate the migration (depends on T011)
-- [ ] T013 Define `SecurityEvent` in `apps/api/prisma/schema.prisma` per data-model.md `SecurityEvent.type`, `SecurityEvent.accountId`, `SecurityEvent.emailKey`, `SecurityEvent.ipAddress`, and `SecurityEvent.correlationId`, with the `(emailKey, type, createdAt)` index, and generate the migration (depends on T012)
-- [ ] T014 Add a migration `apps/api/prisma/migrations/<timestamp>_append_only_tables/migration.sql` installing triggers that reject `UPDATE` and `DELETE` on the audit entries and security events tables, per data-model.md `AuditEntry` and `SecurityEvent` and research R9 and R16 (depends on T013)
-- [ ] T015 Implement `PrismaService` and a transaction helper in `apps/api/src/common/prisma/prisma.service.ts` and `apps/api/src/common/prisma/prisma.module.ts` (depends on T013, which generates the Prisma client)
+- [X] T011 Define `Account`, `Session`, and `City` in `apps/api/prisma/schema.prisma` per data-model.md `Account.email`, `Account.passwordHash`, `Account.displayName`, `Session.accountId`, `Session.tokenHash`, `Session.lastSeenAt`, `Session.expiresAt`, `City.ownerAccountId`, and `City.layoutVersion`, and generate the first migration in `apps/api/prisma/migrations/`
+- [X] T012 Define `Company`, `CompanyPermission`, `Building`, and `AuditEntry` in `apps/api/prisma/schema.prisma` per data-model.md, including data-model.md `Company.nameKey` (unique per `Company.cityId`), `CompanyPermission.accountId` + `CompanyPermission.companyId` (composite primary key), `CompanyPermission.role`, `Building.companyId` (primary key: exactly one building per company), `Building.plotIndex` (unique per `Building.cityId`), `AuditEntry.companyId`, `AuditEntry.action`, and the listed indexes and generate the migration (depends on T011)
+- [X] T013 Define `SecurityEvent` in `apps/api/prisma/schema.prisma` per data-model.md `SecurityEvent.type`, `SecurityEvent.accountId`, `SecurityEvent.emailKey`, `SecurityEvent.ipAddress`, and `SecurityEvent.correlationId`, with the `(emailKey, type, createdAt)` index, and generate the migration (depends on T012)
+- [X] T014 Add a migration `apps/api/prisma/migrations/<timestamp>_append_only_tables/migration.sql` installing triggers that reject `UPDATE` and `DELETE` on the audit entries and security events tables, per data-model.md `AuditEntry` and `SecurityEvent` and research R9 and R16 (depends on T013)
+- [X] T015 Implement `PrismaService` and a transaction helper in `apps/api/src/common/prisma/prisma.service.ts` and `apps/api/src/common/prisma/prisma.module.ts` (depends on T013, which generates the Prisma client)
 
 ### Cross-cutting API infrastructure
 
