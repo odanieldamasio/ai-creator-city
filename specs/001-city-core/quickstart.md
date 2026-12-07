@@ -12,8 +12,8 @@ this file in sync with the real scripts.
   `package.json` `packageManager` field (installed on its own: Node.js 26 has no Corepack).
 - Docker usable by your user (Testcontainers starts PostgreSQL for the integration tests).
 - Docker with Compose.
-- A copy of `.env.example` saved as `.env` (database URL, object storage endpoint and keys, session
-  secret). `.env` is never committed.
+- A copy of `.env.example` saved as `.env` (database URL, object storage endpoint and keys, web app
+  origin, API port). `.env` is never committed.
 
 ## Setup
 

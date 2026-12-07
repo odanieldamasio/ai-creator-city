@@ -80,11 +80,11 @@ named in them.
 
 ### Cross-cutting API infrastructure
 
-- [ ] T016 [P] Implement Zod-validated environment configuration in `apps/api/src/common/config/config.ts` that fails fast on missing values and never logs secret values
-- [ ] T017 [P] Configure structured logging with `nestjs-pino`, a correlation-id middleware (`X-Request-Id` in, generated if absent, echoed in responses), and redaction of cookies, `Authorization`, passwords, and session tokens in `apps/api/src/common/logging/logging.module.ts` and `apps/api/src/common/logging/correlation-id.middleware.ts`, per research R13
-- [ ] T018 [P] Implement the `application/problem+json` exception filter with field-level `errors` and `requestId` in `apps/api/src/common/http/problem-details.filter.ts` and a Zod validation pipe in `apps/api/src/common/http/zod-validation.pipe.ts`, per [contracts/openapi.yaml](contracts/openapi.yaml) `Problem`
-- [ ] T019 [P] Implement a global guard rejecting state-changing requests whose `Origin` does not match `APP_ORIGIN` with `403` in `apps/api/src/common/http/origin.guard.ts`, per research R5
-- [ ] T020 [P] Add shared schemas (problem details, cursor pagination `{ items, nextCursor }`, uuid params) in `packages/contracts/src/common.ts`
+- [X] T016 [P] Implement Zod-validated environment configuration in `apps/api/src/common/config/config.ts` that fails fast on missing values and never logs secret values
+- [X] T017 [P] Configure structured logging with `nestjs-pino`, a correlation-id middleware (`X-Request-Id` in, generated if absent, echoed in responses), and redaction of cookies, `Authorization`, passwords, and session tokens in `apps/api/src/common/logging/logging.module.ts` and `apps/api/src/common/logging/correlation-id.middleware.ts`, per research R13
+- [X] T018 [P] Implement the `application/problem+json` exception filter with field-level `errors` and `requestId` in `apps/api/src/common/http/problem-details.filter.ts` and a Zod validation pipe in `apps/api/src/common/http/zod-validation.pipe.ts`, per [contracts/openapi.yaml](contracts/openapi.yaml) `Problem`
+- [X] T019 [P] Implement a global guard rejecting state-changing requests whose `Origin` does not match `APP_ORIGIN` with `403` in `apps/api/src/common/http/origin.guard.ts`, per research R5
+- [X] T020 [P] Add shared schemas (problem details, cursor pagination `{ items, nextCursor }`, uuid params) in `packages/contracts/src/common.ts`
 
 ### Authentication and authorization core
 

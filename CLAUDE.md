@@ -7,16 +7,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Read `README.md` and `.specify/memory/constitution.md` before making architectural or implementation changes.
 
 ## Current repository state
-- Workspace (pnpm + Turborepo): `apps/web` (Next.js 16), `apps/api` (NestJS 12, ESM), `packages/contracts` (Zod 4, built to `dist/`). Phase 1 (Setup) is done; features start in Phase 2.
+- Workspace (pnpm + Turborepo): `apps/web` (Next.js 16), `apps/api` (NestJS 12, ESM), `packages/contracts` (Zod 4, built to `dist/`). Phase 1 (Setup) is done; Phase 2 (Foundational) is in progress — see `specs/001-city-core/tasks.md` for checked tasks.
 - Commands (from the repo root): `pnpm dev`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm build`. One package: `pnpm --filter api <script>` (`api`, `web`, `@ai-creator-city/contracts`). One test file: `pnpm --filter api exec vitest run <path>`. Prisma: `pnpm --filter api prisma <command>`.
 - API unit tests live in `apps/api/tests/unit/`; integration and authz tests in `apps/api/tests/{integration,authz}/` use `vitest.integration.config.ts` and a Testcontainers PostgreSQL (needs Docker access). Web unit tests sit next to the source (`*.test.ts(x)`); e2e tests in `apps/web/tests/e2e/`.
 - TypeScript is pinned to 6.0 (typescript-eslint does not support 7.x yet) and Prisma to 7.10 (the npm `latest` tag is an 8.0 RC). Build scripts allowed for dependencies are listed under `allowBuilds` in `pnpm-workspace.yaml`.
-- Active feature: `specs/001-city-core/` (City Core & Company Management). Spec, plan, research, data model, contracts, and `tasks.md` (T001–T111) are written; implementation starts at Phase 1 (Setup). Pointer file: `.specify/feature.json`.
+- Active feature: `specs/001-city-core/` (City Core & Company Management). Spec, plan, research, data model, contracts, and `tasks.md` (T001–T111) are written and being implemented in small batches. Pointer file: `.specify/feature.json`.
 - `docs/DEVELOPMENT-WORKFLOW.md` defines the Spec Kit sequence: constitution → specify → clarify → plan → checklist → tasks → analyze → implement (small batches) → converge. Clarify, checklist, and analyze are mandatory quality gates for this project.
 - Spec Kit (v1.4.8, `sh` scripts) lives at the repo root (`.specify/`, `.claude/skills/speckit-*`). Commands use the `-` separator (`/speckit-tasks`, not `/speckit.tasks`). The nested `ai-creator-city/` directory is a leftover copy from the first `specify init` and is not used.
 - Custom checklists in `specs/001-city-core/checklists/` are reviewer-owned: only the owner (or Claude when explicitly asked) marks items `[x]`.
 - pnpm is installed under `~/.local/share/pnpm`, which is only on the PATH of login shells: run it through `bash -lc 'pnpm …'` in non-login shells.
-- Git: `main` holds the reviewed documentation baseline; feature work happens on its own branch (`001-city-core`). Commit only when the owner asks.
+- Git: remote `origin` is GitHub `odanieldamasio/ai-creator-city`. `main` holds the reviewed documentation baseline; feature work happens on its own branch (`001-city-core`). Commit and push only when the owner asks.
 
 ## Core architectural principle
 The pixel-art city is a visualization and control surface, not the execution engine. Orchestration, agents, and media jobs run in backend services/workers that keep running with the browser closed. City/agent visuals must reflect persisted backend state (persist first, then broadcast over WebSockets), never decorative guesses. Provider-specific AI and social-platform code stays behind adapters, outside domain logic.

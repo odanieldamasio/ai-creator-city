@@ -1,17 +1,21 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
-
-const DEFAULT_API_PORT = 4000;
+import { ConfigError, loadConfig } from './common/config/config.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const config = loadConfig();
+  const app = await NestFactory.create(AppModule.register(config), { bufferLogs: true });
+  app.useLogger(app.get(Logger));
   // The web app proxies same-origin `/api/*` requests to this service (research R3).
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
-  // Zod-validated configuration replaces this direct read in T016.
-  const port = Number(process.env.API_PORT ?? DEFAULT_API_PORT);
-  await app.listen(port);
+  await app.listen(config.apiPort);
 }
 
-void bootstrap();
+bootstrap().catch((error: unknown) => {
+  // A configuration error lists variable names only, never their values.
+  console.error(error instanceof ConfigError ? error.message : error);
+  process.exitCode = 1;
+});
