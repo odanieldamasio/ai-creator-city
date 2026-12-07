@@ -5,12 +5,14 @@ import { ConfigModule } from './common/config/config.module.js';
 import type { AppConfig } from './common/config/config.js';
 import { OriginGuard } from './common/http/origin.guard.js';
 import { ProblemDetailsFilter } from './common/http/problem-details.filter.js';
-import { LoggingModule } from './common/logging/logging.module.js';
+import { LoggingModule, type LoggingModuleOptions } from './common/logging/logging.module.js';
 import { PrismaModule } from './common/prisma/prisma.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { SessionGuard } from './modules/auth/session.guard.js';
 import { CompaniesModule } from './modules/companies/companies.module.js';
+import { HealthModule } from './modules/health/health.module.js';
+import { StorageModule } from './modules/storage/storage.module.js';
 
 /**
  * Root module of the modular monolith (plan: Project Structure). Built from the validated
@@ -18,17 +20,19 @@ import { CompaniesModule } from './modules/companies/companies.module.js';
  */
 @Module({})
 export class AppModule {
-  static register(config: AppConfig): DynamicModule {
+  static register(config: AppConfig, logging: LoggingModuleOptions = {}): DynamicModule {
     return {
       module: AppModule,
       imports: [
         ConfigModule.forRoot(config),
         ClockModule,
-        LoggingModule.forRoot(),
+        LoggingModule.forRoot(logging),
         PrismaModule.forRoot({ databaseUrl: config.databaseUrl }),
         AuthModule,
         AuditModule,
         CompaniesModule,
+        StorageModule,
+        HealthModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ProblemDetailsFilter },

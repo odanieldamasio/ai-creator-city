@@ -20,8 +20,10 @@ services:
       timeout: 5s
       retries: 10
 
+  # MinIO deleted its images from Docker Hub in September 2026; Chainguard publishes free,
+  # maintained builds of the same server (research R14).
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -40,7 +42,8 @@ services:
 
   # Creates the private logo bucket once MinIO is healthy, then exits.
   minio-bootstrap:
-    image: minio/mc:latest
+    # The server image also ships `mc` and a shell, so no separate client image is needed.
+    image: cgr.dev/chainguard/minio:latest
     depends_on:
       minio:
         condition: service_healthy

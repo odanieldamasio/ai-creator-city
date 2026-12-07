@@ -197,6 +197,12 @@ implementation, checked against official documentation, and pinned in the lockfi
 - **Rationale**: matches the quality gates in the Constitution.
 - **Alternatives considered**: running the apps inside Compose for development (slower feedback);
   CI without integration tests (would not verify tenant isolation).
+- **Note (2026-12-07)**: MinIO deleted its `minio/minio` and `minio/mc` images from Docker Hub
+  in September 2026, and Quay no longer serves them anonymously. Compose and the integration tests
+  use Chainguard's free, maintained build of the same server (`cgr.dev/chainguard/minio`), which
+  also ships `mc` for the bucket bootstrap. Nothing else changes: the API reaches it through the
+  S3-compatible `ObjectStorage` adapter (R11). Integration tests start their own MinIO container
+  next to PostgreSQL. The owner confirmed (2026-12-07) that the apps keep running on the host.
 
 ## R15. Performance measurement conditions
 
