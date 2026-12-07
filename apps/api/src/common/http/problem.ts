@@ -28,6 +28,15 @@ export class ProblemException extends HttpException {
     });
   }
 
+  static unauthorized(detail?: string): ProblemException {
+    return new ProblemException({
+      status: HttpStatus.UNAUTHORIZED,
+      type: PROBLEM_TYPES.unauthorized,
+      title: 'Unauthorized',
+      ...(detail === undefined ? {} : { detail }),
+    });
+  }
+
   static forbidden(detail?: string): ProblemException {
     return new ProblemException({
       status: HttpStatus.FORBIDDEN,

@@ -8,6 +8,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PROBLEM_TYPES, type Problem, type ProblemType } from '@ai-creator-city/contracts';
+import { DomainError, type DomainErrorKind } from '../domain/domain-error.js';
 import type { RequestWithCorrelationId } from '../logging/correlation-id.js';
 import { ProblemException } from './problem.js';
 
@@ -23,6 +24,14 @@ const TYPE_BY_STATUS: Partial<Record<number, ProblemType>> = {
   [HttpStatus.PAYLOAD_TOO_LARGE]: PROBLEM_TYPES.payloadTooLarge,
   [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: PROBLEM_TYPES.unsupportedMediaType,
   [HttpStatus.TOO_MANY_REQUESTS]: PROBLEM_TYPES.tooManyRequests,
+};
+
+/** Problem responses for expected business-rule failures (`DomainError`). */
+const PROBLEM_BY_DOMAIN_KIND: Record<DomainErrorKind, (detail: string) => ProblemException> = {
+  'not-found': (detail) => ProblemException.notFound(detail),
+  conflict: (detail) => ProblemException.conflict(detail),
+  forbidden: (detail) => ProblemException.forbidden(detail),
+  unauthorized: (detail) => ProblemException.unauthorized(detail),
 };
 
 /**
@@ -52,6 +61,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
   }
 
   private toProblem(exception: unknown): Problem {
+    if (exception instanceof DomainError) {
+      return this.toProblem(PROBLEM_BY_DOMAIN_KIND[exception.kind](exception.message));
+    }
     if (exception instanceof ProblemException) {
       const { status, type, title, detail, errors } = exception.problem;
       return {
